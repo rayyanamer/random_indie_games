@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FILE ARCHIVE</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --bg: #0a0a0a;
+            --card: #121212;
+            --border: #222222;
+            --text: #a1a1aa;
+            --text-bright: #f4f4f5;
+            --accent: #3b82f6;
+            --green: #10b981;
+            --amber: #f59e0b;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .panel {
+            background-color: var(--card);
+            border: 1px solid var(--border);
+        }
+
+        .input-dark {
+            background-color: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text-bright);
+            transition: border-color 0.2s;
+        }
+
+        .input-dark:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .action-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-bright);
+            transition: all 0.2s;
+        }
+
+        .action-btn:hover {
+            border-color: var(--accent);
+            background: rgba(59, 130, 246, 0.08);
+            color: var(--accent);
+        }
+    </style>
+</head>
+<body class="min-h-screen px-4 py-8 sm:py-12 flex justify-center antialiased">
+
+    <div class="w-full max-w-3xl flex flex-col gap-5">
+        
+        <header>
+            <h1 class="text-xl sm:text-2xl font-bold text-[#f4f4f5] tracking-tight">
+                FILE ARCHIVE
+            </h1>
+            <p class="text-xs sm:text-sm text-[#a1a1aa] mt-1">
+                Raw file repository and direct download index
+            </p>
+        </header>
+
+        <div class="panel rounded-md px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <input type="text" id="searchBox" placeholder="Filter files..." 
+                   class="input-dark px-3 py-1.5 rounded text-xs sm:text-sm w-full sm:w-64" />
+            <div class="text-xs sm:text-sm whitespace-nowrap" id="itemCounter">
+                0 files
+            </div>
+        </div>
+
+        <div id="statusBanner" class="hidden panel rounded-md px-4 py-2 text-xs text-[#3b82f6] border-[#3b82f6]/30"></div>
+
+        <div class="panel rounded-md overflow-hidden">
+            <div class="grid grid-cols-[1fr_auto] md:grid-cols-[2.5fr_1fr_0.9fr_110px] px-4 py-3 bg-[#0f0f0f] border-b border-[#222222] text-xs font-bold uppercase tracking-wider text-[#a1a1aa]">
+                <div>Filename</div>
+                <div class="hidden md:block">Date</div>
+                <div class="hidden md:block">Size</div>
+                <div class="text-right">Action</div>
+            </div>
+
+            <div id="filesContainer" class="divide-y divide-[#222222]"></div>
+        </div>
+
+        <footer class="border-t border-[#222222] pt-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#a1a1aa]">
+            <div>&copy; 2026 File Archive</div>
+            <div id="totalSizeDisplay">Total: 0 B</div>
+        </footer>
+
+    </div>
+
+    <script>
+        const archiveFiles = [
+            {
+                name: 'archive_v1.0.0.zip',
+                date: '25.09.2026',
+                sizeBytes: 102760448,
+                sizeLabel: '98 MB',
+                url: '#'
+            },
+            {
+                name: 'release_notes.txt',
+                date: '25.09.2026',
+                sizeBytes: 4300,
+                sizeLabel: '4.2 KB',
+                url: '#'
+            },
+            {
+                name: 'dataset_raw.csv',
+                date: '14.09.2026',
+                sizeBytes: 15099494,
+                sizeLabel: '14.4 MB',
+                url: '#'
+            },
+            {
+                name: 'backup_01.tar.gz',
+                date: '02.09.2026',
+                sizeBytes: 98566144,
+                sizeLabel: '94 MB',
+                url: '#'
+            }
+        ];
+
+        const searchBox = document.getElementById('searchBox');
+        const filesContainer = document.getElementById('filesContainer');
+        const itemCounter = document.getElementById('itemCounter');
+        const totalSizeDisplay = document.getElementById('totalSizeDisplay');
+        const statusBanner = document.getElementById('statusBanner');
+
+        function formatSize(bytes) {
+            if (!bytes || bytes === 0) return '0 B';
+            const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(1024));
+            const val = bytes / Math.pow(1024, i);
+            return `${i === 0 ? val : val.toFixed(1)} ${units[i]}`;
+        }
+
+        let statusTimer = null;
+        function showStatus(msg) {
+            statusBanner.textContent = msg;
+            statusBanner.classList.remove('hidden');
+            clearTimeout(statusTimer);
+            statusTimer = setTimeout(() => {
+                statusBanner.classList.add('hidden');
+            }, 3000);
+        }
+
+        function handleDownload(e, file) {
+            if (file.url && file.url !== '#') {
+                showStatus(`Downloading ${file.name}...`);
+                return;
+            }
+
+            e.preventDefault();
+            const blob = new Blob([`Raw archive file: ${file.name}\nDate: ${file.date}\nSize: ${file.sizeLabel}\n`], {
+                type: 'application/octet-stream'
+            });
+            const blobUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = blobUrl;
+            a.download = file.name;
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+            showStatus(`Downloading ${file.name}...`);
+        }
+
+        function renderFiles() {
+            const query = searchBox.value.trim().toLowerCase();
+            filesContainer.innerHTML = '';
+
+            const filtered = archiveFiles.filter(f => f.name.toLowerCase().includes(query));
+
+            if (filtered.length === 0) {
+                const emptyDiv = document.createElement('div');
+                emptyDiv.className = 'px-4 py-8 text-center text-xs sm:text-sm text-[#a1a1aa]';
+                emptyDiv.textContent = 'No matching files found.';
+                filesContainer.appendChild(emptyDiv);
+            } else {
+                filtered.forEach(file => {
+                    const row = document.createElement('div');
+                    row.className = 'grid grid-cols-[1fr_auto] md:grid-cols-[2.5fr_1fr_0.9fr_110px] px-4 py-3 items-center text-xs sm:text-sm hover:bg-[#161616] transition-colors gap-2';
+
+                    const nameCol = document.createElement('div');
+                    nameCol.className = 'min-w-0 pr-2';
+                    const nameTitle = document.createElement('div');
+                    nameTitle.className = 'text-[#f4f4f5] font-medium break-all';
+                    nameTitle.textContent = file.name;
+                    nameCol.appendChild(nameTitle);
+
+                    const mobileMeta = document.createElement('div');
+                    mobileMeta.className = 'md:hidden text-[11px] text-[#a1a1aa] mt-1 flex items-center gap-2';
+                    mobileMeta.innerHTML = `<span>${file.date}</span><span>•</span><span>${file.sizeLabel}</span>`;
+                    nameCol.appendChild(mobileMeta);
+
+                    const dateCol = document.createElement('div');
+                    dateCol.className = 'hidden md:block text-[#a1a1aa]';
+                    dateCol.textContent = file.date;
+
+                    const sizeCol = document.createElement('div');
+                    sizeCol.className = 'hidden md:block text-[#a1a1aa]';
+                    sizeCol.textContent = file.sizeLabel;
+
+                    const actionCol = document.createElement('div');
+                    actionCol.className = 'flex items-center justify-end';
+
+                    const dlLink = document.createElement('a');
+                    dlLink.href = file.url;
+                    dlLink.setAttribute('download', file.name);
+                    dlLink.className = 'action-btn px-3 py-1.5 rounded text-xs cursor-pointer inline-block text-center';
+                    dlLink.textContent = 'Download';
+                    dlLink.addEventListener('click', (e) => handleDownload(e, file));
+
+                    actionCol.appendChild(dlLink);
+
+                    row.appendChild(nameCol);
+                    row.appendChild(dateCol);
+                    row.appendChild(sizeCol);
+                    row.appendChild(actionCol);
+
+                    filesContainer.appendChild(row);
+                });
+            }
+
+            itemCounter.textContent = `${filtered.length} file${filtered.length === 1 ? '' : 's'}`;
+            const totalBytes = archiveFiles.reduce((sum, f) => sum + (f.sizeBytes || 0), 0);
+            totalSizeDisplay.textContent = `Total: ${formatSize(totalBytes)}`;
+        }
+
+        searchBox.addEventListener('input', renderFiles);
+        window.addEventListener('DOMContentLoaded', renderFiles);
+    </script>
+</body>
+</html>
