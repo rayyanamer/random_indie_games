@@ -8,14 +8,13 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         :root {
-            --bg: #0a0a0a;
-            --card: #121212;
-            --border: #222222;
-            --text: #a1a1aa;
-            --text-bright: #f4f4f5;
+            --bg: #080b12;
+            --card: #0e131f;
+            --border: #1b2438;
+            --text: #8c9ab8;
+            --text-bright: #f0f4fc;
             --accent: #B8FF00;
-            --green: #10b981;
-            --amber: #f59e0b;
+            --blue: #1F5BFF;
         }
 
         body {
@@ -50,7 +49,7 @@
 
         .action-btn:hover {
             border-color: var(--accent);
-            background: rgba(0, 130, 0, 0.08);
+            background: rgba(184, 255, 0, 0.08);
             color: var(--accent);
         }
     </style>
@@ -60,10 +59,11 @@
     <div class="w-full max-w-3xl flex flex-col gap-5">
         
         <header>
-            <h1 class="text-xl sm:text-2xl font-bold text-[#f4f4f5] tracking-tight">
-                Rayyan's Files Archive
+            <h1 class="text-xl sm:text-2xl font-bold text-[#f0f4fc] tracking-tight flex items-center gap-4">
+                <a href="https://rayyanamer.github.io" aria-label="Back to home" class="text-[#8c9ab8] hover:text-[#B8FF00] transition-colors">&laquo;</a>
+                <span><a href="https://rayyanamer.github.io" class="text-[#B8FF00] hover:underline underline-offset-4">Rayyan</a>'s Files Archive</span>
             </h1>
-            <p class="text-xs sm:text-sm text-[#a1a1aa] mt-1">
+            <p class="text-xs sm:text-sm text-[#8c9ab8] mt-1">
                 non-indexed files and direct download links.
             </p>
         </header>
@@ -71,27 +71,25 @@
         <div class="panel rounded-md px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <input type="text" id="searchBox" placeholder="Filter files..." 
                    class="input-dark px-3 py-1.5 rounded text-xs sm:text-sm w-full sm:w-64" />
-            <div class="text-xs sm:text-sm whitespace-nowrap" id="itemCounter">
+            <div class="text-xs sm:text-sm whitespace-nowrap text-[#B8FF00]" id="itemCounter">
                 0 files
             </div>
         </div>
 
-        <div id="statusBanner" class="hidden panel rounded-md px-4 py-2 text-xs text-[#3b82f6] border-[#3b82f6]/30"></div>
-
         <div class="panel rounded-md overflow-hidden">
-            <div class="grid grid-cols-[1fr_auto] md:grid-cols-[2.5fr_1fr_0.9fr_110px] px-4 py-3 bg-[#0f0f0f] border-b border-[#222222] text-xs font-bold uppercase tracking-wider text-[#a1a1aa]">
+            <div class="grid grid-cols-[1fr_auto] md:grid-cols-[2.5fr_1fr_0.9fr_110px] px-4 py-3 bg-[#0b101a] border-b border-[#1b2438] text-xs font-bold uppercase tracking-wider text-[#8c9ab8]">
                 <div>Filename</div>
                 <div class="hidden md:block">Date</div>
                 <div class="hidden md:block">Size</div>
                 <div class="text-right">Action</div>
             </div>
 
-            <div id="filesContainer" class="divide-y divide-[#222222]"></div>
+            <div id="filesContainer" class="divide-y divide-[#1b2438]"></div>
         </div>
 
-        <footer class="border-t border-[#222222] pt-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#a1a1aa]">
-            <div>&copy; 2026 File Archive</div>
-            <div id="totalSizeDisplay">Total: 0 B</div>
+        <footer class="border-t border-[#1b2438] pt-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#8c9ab8]">
+            <div>&copy; 2026 <a href="https://rayyanamer.github.io" class="text-[#B8FF00] hover:underline underline-offset-4">Rayyan</a>'s File Archive</div>
+            <div id="totalSizeDisplay" class="text-[#B8FF00]/80">Total: 0 B</div>
         </footer>
 
     </div>
@@ -132,7 +130,6 @@
         const filesContainer = document.getElementById('filesContainer');
         const itemCounter = document.getElementById('itemCounter');
         const totalSizeDisplay = document.getElementById('totalSizeDisplay');
-        const statusBanner = document.getElementById('statusBanner');
 
         function formatSize(bytes) {
             if (!bytes || bytes === 0) return '0 B';
@@ -142,19 +139,54 @@
             return `${i === 0 ? val : val.toFixed(1)} ${units[i]}`;
         }
 
-        let statusTimer = null;
-        function showStatus(msg) {
-            statusBanner.textContent = msg;
-            statusBanner.classList.remove('hidden');
-            clearTimeout(statusTimer);
-            statusTimer = setTimeout(() => {
-                statusBanner.classList.add('hidden');
-            }, 3000);
+        function animateButtonDots(btn) {
+            if (btn.dataset.animating === 'true') return () => {};
+            btn.dataset.animating = 'true';
+
+            const originalText = btn.textContent;
+            const lockedWidth = btn.offsetWidth;
+            btn.style.width = `${lockedWidth}px`;
+
+            let step = 0;
+            const renderDots = () => {
+                btn.innerHTML = [0, 1, 2]
+                    .map(i => `<span class="inline-block w-[1ch] text-center ${i === step ? 'text-[#B8FF00]' : 'text-[#f0f4fc]'}">.</span>`)
+                    .join('');
+                step = (step + 1) % 3;
+            };
+
+            renderDots();
+            const interval = setInterval(renderDots, 250);
+
+            let stopped = false;
+            const stopLoader = () => {
+                if (stopped) return;
+                stopped = true;
+                clearInterval(interval);
+                clearTimeout(fallbackTimer);
+                window.removeEventListener('blur', onDownloadStart);
+                document.removeEventListener('visibilitychange', onVisibilityChange);
+                btn.textContent = originalText;
+                btn.style.width = '';
+                btn.dataset.animating = 'false';
+            };
+
+            const onDownloadStart = () => setTimeout(stopLoader, 200);
+            const onVisibilityChange = () => {
+                if (document.hidden) stopLoader();
+            };
+
+            window.addEventListener('blur', onDownloadStart);
+            document.addEventListener('visibilitychange', onVisibilityChange);
+
+            const fallbackTimer = setTimeout(stopLoader, 2000);
+            return stopLoader;
         }
 
-        function handleDownload(e, file) {
+        function handleDownload(e, file, btn) {
+            const stopLoader = animateButtonDots(btn);
+
             if (file.url && file.url !== '#') {
-                showStatus(`Downloading ${file.name}...`);
                 return;
             }
 
@@ -170,8 +202,10 @@
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
-            setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-            showStatus(`Downloading ${file.name}...`);
+            setTimeout(() => {
+                URL.revokeObjectURL(blobUrl);
+                stopLoader();
+            }, 350);
         }
 
         function renderFiles() {
@@ -182,32 +216,32 @@
 
             if (filtered.length === 0) {
                 const emptyDiv = document.createElement('div');
-                emptyDiv.className = 'px-4 py-8 text-center text-xs sm:text-sm text-[#a1a1aa]';
+                emptyDiv.className = 'px-4 py-8 text-center text-xs sm:text-sm text-[#8c9ab8]';
                 emptyDiv.textContent = 'No matching files found.';
                 filesContainer.appendChild(emptyDiv);
             } else {
                 filtered.forEach(file => {
                     const row = document.createElement('div');
-                    row.className = 'grid grid-cols-[1fr_auto] md:grid-cols-[2.5fr_1fr_0.9fr_110px] px-4 py-3 items-center text-xs sm:text-sm hover:bg-[#161616] transition-colors gap-2';
+                    row.className = 'grid grid-cols-[1fr_auto] md:grid-cols-[2.5fr_1fr_0.9fr_110px] px-4 py-3 items-center text-xs sm:text-sm hover:bg-[#131a29] transition-colors gap-2';
 
                     const nameCol = document.createElement('div');
                     nameCol.className = 'min-w-0 pr-2';
                     const nameTitle = document.createElement('div');
-                    nameTitle.className = 'text-[#f4f4f5] font-medium break-all';
+                    nameTitle.className = 'text-[#f0f4fc] font-medium break-all';
                     nameTitle.textContent = file.name;
                     nameCol.appendChild(nameTitle);
 
                     const mobileMeta = document.createElement('div');
-                    mobileMeta.className = 'md:hidden text-[11px] text-[#a1a1aa] mt-1 flex items-center gap-2';
+                    mobileMeta.className = 'md:hidden text-[11px] text-[#8c9ab8] mt-1 flex items-center gap-2';
                     mobileMeta.innerHTML = `<span>${file.date}</span><span>•</span><span>${file.sizeLabel}</span>`;
                     nameCol.appendChild(mobileMeta);
 
                     const dateCol = document.createElement('div');
-                    dateCol.className = 'hidden md:block text-[#a1a1aa]';
+                    dateCol.className = 'hidden md:block text-[#8c9ab8]';
                     dateCol.textContent = file.date;
 
                     const sizeCol = document.createElement('div');
-                    sizeCol.className = 'hidden md:block text-[#a1a1aa]';
+                    sizeCol.className = 'hidden md:block text-[#8c9ab8]';
                     sizeCol.textContent = file.sizeLabel;
 
                     const actionCol = document.createElement('div');
@@ -218,7 +252,7 @@
                     dlLink.setAttribute('download', file.name);
                     dlLink.className = 'action-btn px-3 py-1.5 rounded text-xs cursor-pointer inline-block text-center';
                     dlLink.textContent = 'Download';
-                    dlLink.addEventListener('click', (e) => handleDownload(e, file));
+                    dlLink.addEventListener('click', (e) => handleDownload(e, file, dlLink));
 
                     actionCol.appendChild(dlLink);
 
